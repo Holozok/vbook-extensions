@@ -1,0 +1,20 @@
+{
+  "metadata": {
+    "name": "Scribd",
+    "author": "Holozok",
+    "version": 1,
+    "source": "https://www.scribd.com",
+    "regexp": "(https?:\\/\\/)?(www\\.)?scribd\\.com\\/(document|embeds)\\/\\d+.*$",
+    "description": "Đọc tài liệu trên Scribd không cần tài khoản",
+    "locale": "vi_VN",
+    "language": "javascript",
+    "type": "novel"
+  },
+  "script": {
+    "explore": "explore.js",
+    "detail": "detail.js",
+    "search": "search.js",
+    "toc": "toc.js",
+    "chap": "chap.js"
+  }
+}
