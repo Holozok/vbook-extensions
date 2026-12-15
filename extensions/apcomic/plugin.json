@@ -2,7 +2,7 @@
   "metadata": {
     "name": "allporncomic",
     "author": "Holozok",
-    "version": 1,
+    "version": 2,
     "source": "https://allporncomic.com",
     "regexp": "(www\\.)?allporncomic\\.(com|net).*?/porncomic/[0-9a-z-]+(?:/[0-9]+-[0-9a-z-]+)?/?$",
     "description": "Đọc truyện trên trang allporncomic.com",

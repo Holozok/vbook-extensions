@@ -47,7 +47,7 @@ function execute(url, page) {
         var imgEl = item.select("img").first();
         var cover = "";
         if (imgEl) {
-            cover = (imgEl.attr("data-src") || imgEl.attr("data-lazy-src") || imgEl.attr("src") || "") + "";
+            cover = ((imgEl.attr("data-src") || imgEl.attr("data-lazy-src") || imgEl.attr("src") || "") + "").trim();
             if (cover.startsWith("//")) cover = "https:" + cover;
             if (cover && !cover.startsWith("http")) cover = BASE_URL + cover;
         }
@@ -60,10 +60,10 @@ function execute(url, page) {
         });
     });
 
-    var nextSelectors = ["link[rel=next]", ".nav-next a", ".next.page-numbers", ".pagination a.next", "a.next"];
+    var nextSelectors = ["link[rel=next]", ".wp-pagenavi a.nextpostslink", ".wp-pagenavi a.next", "a.nextpostslink", "a.next", "a[rel=next]", ".nav-next a", ".next.page-numbers", ".pagination a.next"];
     var hasNext = false;
     for (var j = 0; j < nextSelectors.length; j++) {
         if (doc.select(nextSelectors[j]).size() > 0) { hasNext = true; break; }
     }
-    return Response.success(data, hasNext ? String(parseInt(page) + 1) : null);
+    return Response.success(data, hasNext ? String(parseInt(page) + 1) : "");
 }

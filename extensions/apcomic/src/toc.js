@@ -16,7 +16,11 @@ function execute(url) {
             if (seen[chapUrl]) return;
             seen[chapUrl] = true;
 
-            var name = (el.text() || "").trim() + "";
+            var nameEl = el.select(".mdr-ct-name").first();
+            var name = (nameEl ? nameEl.text() : "") + "";
+            name = name.trim();
+            if (!name) name = (el.attr("title") || "").trim() + "";
+            if (!name) name = (el.text() || "").trim() + "";
             if (!name) name = chapUrl.replace(/\/$/, "").split("/").pop();
 
             chapters.push({
@@ -76,7 +80,11 @@ function execute(url) {
             if (seen[chapUrl]) return;
             seen[chapUrl] = true;
 
-            var name = (el.text() || "").trim() + "";
+            var nameEl = el.select(".mdr-ct-name").first();
+            var name = (nameEl ? nameEl.text() : "") + "";
+            name = name.trim();
+            if (!name) name = (el.attr("title") || "").trim() + "";
+            if (!name) name = (el.text() || "").trim() + "";
             if (!name) name = chapUrl.replace(/\/$/, "").split("/").pop();
 
             chapters.push({

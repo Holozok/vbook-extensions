@@ -16,40 +16,43 @@ function execute(key, page) {
     var data = [];
     var seen = {};
 
-    // Selector chính xác theo cấu trúc allporncomic
-    var items = doc.select(".c-tabs-item__content");
+    var collect = function (items, linkSelector, coverSelector) {
+        items.forEach(function (item) {
+            var linkEl = item.select(linkSelector).first();
+            if (!linkEl) return;
 
-    items.forEach(function (item) {
-        var linkEl = item.select(".post-title a").first();
-        if (!linkEl) return;
+            var link = (linkEl.attr("href") || "") + "";
+            if (!link || seen[link]) return;
+            seen[link] = true;
 
-        var link = (linkEl.attr("href") || "") + "";
-        if (!link || seen[link]) return;
-        seen[link] = true;
-        
-        if (!link.startsWith("http")) link = BASE_URL + link;
+            if (!link.startsWith("http")) link = BASE_URL + link;
 
-        // Lấy cover
-        var imgEl = item.select(".tab-thumb img").first();
-        var cover = "";
-        if (imgEl) {
-            cover = (imgEl.attr("data-src") || imgEl.attr("data-lazy-src") || imgEl.attr("src") || "") + "";
-            if (cover.startsWith("//")) cover = "https:" + cover;
-            if (cover && !cover.startsWith("http")) cover = BASE_URL + cover;
-            // Bỏ qua ảnh lazy mặc định
-            if (cover.indexOf("dflazy") !== -1) cover = "";
-        }
+            var imgEl = item.select(coverSelector).first();
+            var cover = "";
+            if (imgEl) {
+                cover = ((imgEl.attr("data-src") || imgEl.attr("data-lazy-src") || imgEl.attr("src") || "") + "").trim();
+                if (cover.startsWith("//")) cover = "https:" + cover;
+                if (cover && !cover.startsWith("http")) cover = BASE_URL + cover;
+                if (cover.indexOf("dflazy") !== -1) cover = "";
+            }
 
-        data.push({
-            name: (linkEl.text() || "").trim() + "",
-            link: link,
-            cover: cover,
-            host: BASE_URL
+            data.push({
+                name: (linkEl.text() || "").trim() + "",
+                link: link,
+                cover: cover,
+                host: BASE_URL
+            });
         });
-    });
+    };
 
-    // Kiểm tra trang tiếp theo
-    var hasNext = doc.select(".wp-pagenavi a.nextpostslink, .wp-pagenavi a.next, a.nextpostslink").size() > 0;
-    
-    return Response.success(data, hasNext ? String(parseInt(page) + 1) : null);
+    var cards = doc.select(".mdr-sr-card");
+    if (cards.size() > 0) {
+        collect(cards, ".mdr-sr-title a", ".mdr-sr-cover img");
+    } else {
+        collect(doc.select(".c-tabs-item__content"), ".post-title a", ".tab-thumb img");
+    }
+
+    var hasNext = doc.select(".wp-pagenavi a.nextpostslink, .wp-pagenavi a.next, a.nextpostslink, a.next, a[rel=next]").size() > 0;
+
+    return Response.success(data, hasNext ? String(parseInt(page) + 1) : "");
 }
