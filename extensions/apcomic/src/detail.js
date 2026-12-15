@@ -12,10 +12,11 @@ function execute(url) {
 
     var doc = res.html();
 
-    var name = (doc.select("meta[property=og:title]").attr("content") || "").trim();
+    var nameEl = doc.select("h1").first();
+    var name = (nameEl ? nameEl.text() : "") + "";
+    name = name.trim();
     if (!name) {
-        var nameEl = doc.select("h1").first();
-        name = (nameEl ? nameEl.text() : "") + "";
+        name = (doc.select("meta[property=og:title]").attr("content") || "").trim();
     }
 
     var coverEl = doc.select("meta[property=og:image], div.summary_image img, .summary_image img").first();
@@ -28,13 +29,30 @@ function execute(url) {
     }
 
     var author = "";
+    var addAuthors = function (words) {
+        words.forEach(function (word) {
+            var text = (word.text() || "").trim();
+            if (!text) return;
+            if (author) author += ", ";
+            author += text;
+        });
+    };
     var authorEls = doc.select(".author-content a");
-    authorEls.forEach(function (el) {
-        var text = (el.text() || "").trim();
-        if (!text) return;
-        if (author) author += ", ";
-        author += text;
-    });
+    if (authorEls.size() > 0) {
+        addAuthors(authorEls);
+    } else {
+        var details = doc.select("dl.mdr-ci-details").first();
+        if (details) {
+            var labels = details.select("dt");
+            var values = details.select("dd");
+            for (var i = 0; i < labels.size() && i < values.size(); i++) {
+                var label = (labels.get(i).text() || "").toLowerCase();
+                if (label.indexOf("artist") !== -1 || label.indexOf("author") !== -1) {
+                    addAuthors(values.get(i).select("a"));
+                }
+            }
+        }
+    }
 
     var statusEl = doc.select(".post-status .summary-content, .summary .status .summary-content, .post-status, .summary .status").first();
     var status = (statusEl ? statusEl.text() : "") + "";
@@ -48,8 +66,8 @@ function execute(url) {
 
     var genres = [];
     var seen = {};
-    doc.select("a[href*='/porncomic-genre/'], a[href*='/porncomic-cat/'], .genres-content a, .genres a").forEach(function (el) {
-        var gTitle = el.text() + "";
+    doc.select("a.mdr-ci-tag[href*='/porncomic-category/'], a.mdr-ci-tag[href*='/porncomic-genre/'], a[href*='/porncomic-cat/'], .genres-content a, .genres a").forEach(function (el) {
+        var gTitle = (el.text() || "").trim() + "";
         var gHref = (el.attr("href") || "") + "";
         if (!gTitle || !gHref || seen[gHref]) return;
         if (!gHref.startsWith("http")) gHref = BASE_URL + gHref;
