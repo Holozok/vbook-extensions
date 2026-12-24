@@ -24,7 +24,7 @@ function execute(url) {
     });
 
     return Response.success({
-        name: doc.select("h1[itemprop=name]").text() + "",
+        name: doc.select(".book_info h1").text() + "",
         cover: cover,
         host: BASE_URL,
         author: doc.select(".book_info .list-info .author a.org").text() + "",
