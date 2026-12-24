@@ -3,7 +3,7 @@ chcp 65001 >nul
 cls
 echo.
 echo ========================================
-echo   Hợp nhất Plugin JSON
+echo   Build & Merge Plugin JSON
 echo ========================================
 echo.
 

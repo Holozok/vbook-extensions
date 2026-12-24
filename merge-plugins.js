@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const archiver = require(path.join(__dirname, 'vbook-tool', 'node_modules', 'archiver'));
 
 /**
  * Đọc thông tin repo từ .git/config
@@ -84,6 +85,40 @@ function getExtDirFromEntry(entry) {
 }
 
 /**
+ * Build một extension thành plugin.zip (src/, icon.png, plugin.json)
+ * Trả về kích thước file zip (byte)
+ */
+function buildExtension(dirPath, subPlugin) {
+  return new Promise((resolve, reject) => {
+    const zipPath = path.join(dirPath, 'plugin.zip');
+    const output = fs.createWriteStream(zipPath);
+    const archive = archiver('zip', { zlib: { level: 9 } });
+
+    output.on('close', () => resolve(archive.pointer()));
+    archive.on('error', reject);
+    archive.pipe(output);
+
+    const metadata = JSON.parse(JSON.stringify(subPlugin));
+    if (metadata.metadata && metadata.metadata.encrypt) {
+      delete metadata.metadata.encrypt;
+    }
+
+    const srcDir = path.join(dirPath, 'src');
+    if (fs.existsSync(srcDir)) {
+      archive.directory(srcDir, 'src');
+    }
+
+    const iconPath = path.join(dirPath, 'icon.png');
+    if (fs.existsSync(iconPath)) {
+      archive.file(iconPath, { name: 'icon.png' });
+    }
+
+    archive.append(JSON.stringify(metadata, null, 2), { name: 'plugin.json' });
+    archive.finalize();
+  });
+}
+
+/**
  * Kiểm tra metadata và các file đi kèm của một extension
  * Trả về danh sách cảnh báo (chuỗi), rỗng nghĩa là hợp lệ
  */
@@ -121,7 +156,7 @@ function validateExtension(dirPath, subPlugin) {
 /**
  * Hợp nhất các file plugin.json từ các thư mục con vào plugin.json chính
  */
-function mergePlugins() {
+async function mergePlugins() {
   const rootDir = __dirname;
   const mainPluginPath = path.join(rootDir, 'plugin.json');
   const extensionsDir = path.join(rootDir, 'extensions');
@@ -146,13 +181,13 @@ function mergePlugins() {
   const claimed = new Set();   // index trong data[] đã gán cho một thư mục
   const pruned = [];
 
-  dirs.forEach(dir => {
+  for (const dir of dirs) {
     const dirPath = path.join(extensionsDir, dir);
     const pluginPath = path.join(dirPath, 'plugin.json');
 
     // Kiểm tra tồn tại file plugin.json
     if (!fs.existsSync(pluginPath)) {
-      return;
+      continue;
     }
 
     let subPlugin;
@@ -160,20 +195,29 @@ function mergePlugins() {
       subPlugin = JSON.parse(fs.readFileSync(pluginPath, 'utf8'));
     } catch (error) {
       console.error(`✗ ${dir}/plugin.json không phải JSON hợp lệ: ${error.message}`);
-      return;
+      continue;
     }
 
     // Kiểm tra metadata tồn tại
     if (!subPlugin.metadata) {
       console.warn(`⚠️  ${dir}/plugin.json không có metadata`);
-      return;
+      continue;
     }
 
     const metadata = subPlugin.metadata;
 
     if (!String(metadata.name || '').trim()) {
       console.warn(`⚠️  ${dir}/plugin.json có metadata.name rỗng, bỏ qua`);
-      return;
+      continue;
+    }
+
+    // Build plugin.zip trước khi hợp nhất
+    try {
+      const size = await buildExtension(dirPath, subPlugin);
+      console.log(`✓ Build: ${dir}/plugin.zip (${(size / 1024).toFixed(1)} KB)`);
+    } catch (error) {
+      console.error(`✗ ${dir}: build thất bại: ${error.message}`);
+      continue;
     }
 
     // Cảnh báo sớm các vấn đề làm entry sinh ra bị lỗi trên repo
@@ -221,7 +265,7 @@ function mergePlugins() {
       claimed.add(mainPlugin.data.length - 1);
       console.log(`✓ Thêm mới: ${metadata.name}`);
     }
-  });
+  }
 
   // Xóa entry mồ côi: path trỏ tới thư mục extension không còn tồn tại
   mainPlugin.data = mainPlugin.data.filter((item, index) => {
@@ -253,9 +297,14 @@ function mergePlugins() {
 }
 
 // Chạy hàm
-mergePlugins();
-
-console.log(`\n📌 Thông tin repo:`);
-console.log(`   Owner:  ${CONFIG.repoOwner}`);
-console.log(`   Repo:   ${CONFIG.repoName}`);
-console.log(`   Branch: ${CONFIG.branch}`);
+mergePlugins()
+  .then(() => {
+    console.log(`\n📌 Thông tin repo:`);
+    console.log(`   Owner:  ${CONFIG.repoOwner}`);
+    console.log(`   Repo:   ${CONFIG.repoName}`);
+    console.log(`   Branch: ${CONFIG.branch}`);
+  })
+  .catch(error => {
+    console.error(`✗ Lỗi: ${error.message}`);
+    process.exitCode = 1;
+  });
